@@ -208,3 +208,22 @@ export const useUpdateUserReferralStatus = () => {
     },
   });
 };
+
+// Update user / business bank account mutation (admin)
+export const useUpdateUserBankAccount = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: adminApi.UpdateUserBankAccountInput;
+    }) => adminApi.updateUserBankAccount(id, data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: adminUserKey(id) });
+      queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    },
+  });
+};

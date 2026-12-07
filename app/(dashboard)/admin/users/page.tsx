@@ -7,7 +7,7 @@ import {
   UserX, UserCheck, Eye, X, Shield, Mail, Calendar, 
   TrendingUp, BanknoteIcon, User, Loader2, AlertTriangle, 
   Wallet, History, FileText, ChevronDown, Users, Clock, Activity, Send,
-  ArrowUpCircle, CheckCircle
+  ArrowUpCircle, CheckCircle, Building2, Pencil
 } from "lucide-react"
 import { toast } from "sonner"
 import { formatDistanceToNow } from "date-fns"
@@ -24,6 +24,7 @@ import {
 } from "@/lib/hooks/use-admin"
 import type { ListUsersQuery, UserListItem } from "@/lib/api/admin"
 import { ManualPayoutModal } from "@/components/admin/manual-payout-modal"
+import { UpdateBankAccountModal } from "@/components/admin/update-bank-account-modal"
 
 type DetailsTab = "overview" | "transactions" | "activity"
 
@@ -52,6 +53,8 @@ export default function AdminUsersPage() {
   const [confirmText, setConfirmText] = useState("")
   const [showPayoutModal, setShowPayoutModal] = useState(false)
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null)
+  const [showBankUpdateModal, setShowBankUpdateModal] = useState(false)
+  const [bankUpdateAccountType, setBankUpdateAccountType] = useState<"settlement" | "referral">("settlement")
 
   // Build query
   const query: ListUsersQuery = {
@@ -554,6 +557,12 @@ export default function AdminUsersPage() {
                               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${userDetails.hasWallets ? "bg-blue-500/20 text-blue-300" : "bg-amber-500/20 text-amber-300"}`}>
                                 {userDetails.hasWallets ? "Has Wallets" : "No Wallets"}
                               </span>
+                              {userDetails.cacVerified && (
+                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#C8F55A]/15 text-[#C8F55A] inline-flex items-center gap-1">
+                                  <Building2 className="w-3 h-3" />
+                                  Business{userDetails.rcNumber ? ` • ${userDetails.rcNumber}` : ""}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -617,13 +626,32 @@ export default function AdminUsersPage() {
                           </div>
                         </div>
 
-                        {userDetails.bankAccount && (
-                          <div className="p-4 bg-[#2D2D3D]/30 rounded-lg">
-                            <div className="text-[#808090] text-sm mb-2">Bank Account</div>
-                            <div className="text-[#F0F0F0] font-medium">{userDetails.bankAccount.bankName}</div>
-                            <div className="text-[#808090] text-sm">{userDetails.bankAccount.accountNumber} - {userDetails.bankAccount.accountName}</div>
+                        <div className="p-4 bg-[#2D2D3D]/30 rounded-lg">
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="text-[#808090] text-sm">Settlement Bank Account</div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBankUpdateAccountType("settlement")
+                                setShowBankUpdateModal(true)
+                              }}
+                              className="text-xs px-3 py-1.5 rounded bg-[#C8F55A] text-[#1E1E2B] hover:bg-[#B8E54A] font-semibold flex items-center gap-1.5 transition-colors"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              {userDetails.bankAccount?.accountNumber ? "Change Account" : "Link Account"}
+                            </button>
                           </div>
-                        )}
+                          {userDetails.bankAccount?.accountNumber ? (
+                            <>
+                              <div className="text-[#F0F0F0] font-medium">{userDetails.bankAccount.bankName}</div>
+                              <div className="text-[#808090] text-sm font-mono">
+                                {userDetails.bankAccount.accountNumber} - {userDetails.bankAccount.accountName}
+                              </div>
+                            </>
+                          ) : (
+                            <p className="text-[#808090] text-sm">No settlement bank account linked yet</p>
+                          )}
+                        </div>
 
                         <div className="p-4 bg-[#2D2D3D]/30 rounded-lg">
                           <div className="flex items-center justify-between mb-2">
@@ -705,6 +733,31 @@ export default function AdminUsersPage() {
                               }`}
                             >
                               {userDetails.referralStatus === "suspended" ? "Enable Referrals" : "Suspend Referrals"}
+                            </button>
+                          </div>
+                          <div className="pt-3 border-t border-[#3D3D4D]/60 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-xs text-[#808090] mb-0.5">Referral Payout Account</div>
+                              {userDetails.referralBankAccount?.accountNumber ? (
+                                <div className="text-xs text-[#F0F0F0] font-mono truncate">
+                                  {userDetails.referralBankAccount.bankName} • {userDetails.referralBankAccount.accountNumber} ({userDetails.referralBankAccount.accountName})
+                                </div>
+                              ) : (
+                                <div className="text-xs text-[#808090]">
+                                  Uses primary settlement account
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBankUpdateAccountType("referral")
+                                setShowBankUpdateModal(true)
+                              }}
+                              className="px-2.5 py-1.5 rounded bg-[#2D2D3D] hover:bg-[#3D3D4D] border border-[#3D3D4D] text-[#F0F0F0] text-xs font-medium flex items-center gap-1 shrink-0 transition-colors"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              {userDetails.referralBankAccount?.accountNumber ? "Change" : "Set Account"}
                             </button>
                           </div>
                         </div>
@@ -1028,6 +1081,14 @@ export default function AdminUsersPage() {
           onSuccess={handlePayoutSuccess}
         />
       )}
+
+      {/* Update User / Business Bank Account Modal */}
+      <UpdateBankAccountModal
+        isOpen={showBankUpdateModal}
+        onClose={() => setShowBankUpdateModal(false)}
+        user={userDetails || null}
+        initialAccountType={bankUpdateAccountType}
+      />
     </motion.div>
   )
 }

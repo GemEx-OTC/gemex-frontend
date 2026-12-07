@@ -75,6 +75,9 @@ export interface UserListItem {
   phoneVerified?: boolean;
   ninVerified?: boolean;
   cacVerified?: boolean;
+  rcNumber?: string;
+  businessAddress?: string;
+  businessCategory?: string;
   kycStatus: string;
   isActive: boolean;
   emailVerified: boolean;
@@ -212,6 +215,9 @@ export interface UserDetails {
   phoneVerified?: boolean;
   ninVerified?: boolean;
   cacVerified?: boolean;
+  rcNumber?: string;
+  businessAddress?: string;
+  businessCategory?: string;
   kycStatus: string;
   kycRejectionReason?: string;
   isActive: boolean;
@@ -587,6 +593,7 @@ export interface BankAccountValidation {
   accountNumber: string;
   accountName: string;
   bankCode: string;
+  bankName?: string;
 }
 
 export interface ManualPayoutInput {
@@ -666,6 +673,39 @@ export const updateUserReferralStatus = async (
   const response = await apiClient.post<ApiResponse<{ id: string; referralStatus: 'active' | 'suspended' }>>(
     `/admin/users/${id}/referral-status`,
     { status, reason }
+  );
+  return response.data.data;
+};
+
+export interface UpdateUserBankAccountInput {
+  accountType?: 'settlement' | 'referral';
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  reason?: string;
+}
+
+export interface UpdateUserBankAccountResponse {
+  message: string;
+  accountType: 'settlement' | 'referral';
+  bankAccount: {
+    bankCode: string;
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+    isVerified: boolean;
+  };
+}
+
+// Update user / business settlement or referral bank account (admin)
+export const updateUserBankAccount = async (
+  id: string,
+  data: UpdateUserBankAccountInput
+): Promise<UpdateUserBankAccountResponse> => {
+  const response = await apiClient.put<ApiResponse<UpdateUserBankAccountResponse>>(
+    `/admin/users/${id}/bank-account`,
+    data
   );
   return response.data.data;
 };
